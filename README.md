@@ -5,11 +5,14 @@ with [Mathlib](https://github.com/leanprover-community/mathlib4).
 
 | Folder | Result | Status |
 |---|---|---|
-| [`tree_learning/`](tree_learning/) | Deterministic tree learning needs more than n^{3/2}/2^12 comparisons | Complete, no `sorry` |
+| [`tree_learning/`](tree_learning/) | Learning a labelled tree deterministically needs Ω(n^{3/2}) comparisons (more than n^{3/2}/2^12) | Proved; no `sorry` |
 
 ---
 
-## `tree_learning`: a lower bound for learning a labelled tree
+## `tree_learning`: an Ω(n^{3/2}) lower bound for learning a labelled tree
+
+**The Ω(n^{3/2}) lower bound for deterministic tree learning is fully proved in Lean.** The
+proof has no `sorry` and depends only on Lean's standard axioms.
 
 ### The problem
 
@@ -24,8 +27,10 @@ How many comparisons does a deterministic algorithm need to find every label's p
 > tree C on n vertices such that every deterministic algorithm that learns a hidden labelling
 > of C makes more than n^{3/2}/2^12 comparisons in the worst case.
 
-The bound is tight up to the constant. The informal proof is in
-[`tree_learning/lower-bound-readable.pdf`](tree_learning/lower-bound-readable.pdf). In Lean:
+In other words, deterministic algorithms need Ω(n^{3/2}) comparisons. The bound holds for every
+n of the form (32k)² with k ≥ 2, so it holds for infinitely many n. It is tight up to the
+constant, since O(n^{3/2}) comparisons always suffice. The informal proof is in
+[`tree_learning/manuscript.pdf`](tree_learning/manuscript.pdf). In Lean:
 
 ```lean
 theorem theorem1_lower_bound
