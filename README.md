@@ -8,4 +8,4 @@ folder, with the manuscript, the Lean project, and a README.
 
 | Problem | Result | Status |
 |---|---|---|
-| [Tree learning](tree_learning/README.md) | Learning a labelled tree deterministically needs Ω(n^{3/2}) comparisons | Proved; no `sorry` |
+| [Tree learning](tree_learning/README.md) | Learning a labelled binary tree deterministically needs Ω(n^{3/2}) comparisons | Proved; no `sorry` |
