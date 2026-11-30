@@ -27,9 +27,12 @@ constant, since O(n^{3/2}) comparisons always suffice. The proof is in
 .
 ├── manuscript.pdf                    the manuscript
 └── lean/                             the Lean project
-    ├── TreeLowerBound/Spec.lean      ← problem specification: all definitions + the statement
-    ├── TreeLowerBound/MainTheorem.lean   theorem lowerBound_proved : LowerBoundStatement
-    ├── TreeLowerBound/{Tree,Packing,Adversary}.lean   the proof
+    ├── TreeLowerBound/
+    │   ├── Spec.lean                 ← problem specification: all definitions + the statement
+    │   ├── MainTheorem.lean          theorem lowerBound_proved : LowerBoundStatement
+    │   ├── Tree.lean                 proof (§2)
+    │   ├── Packing.lean              proof (§3)
+    │   └── Adversary.lean            proof (§4)
     └── checker/                      checks the proof, renders the statement as a PDF
 ```
 
@@ -52,7 +55,8 @@ Here `DetAlgorithm` is a decision tree of comparisons, `LearnsAll` says it outpu
 labelling for every hidden labelling, and `queryCount L` is the number of comparisons it makes
 when the hidden labelling is `L`. `Spec.lean` imports only Mathlib, never the proof files.
 
-The proof is `theorem lowerBound_proved : LowerBoundStatement` in `MainTheorem.lean`. It depends
+The proof is `theorem lowerBound_proved : LowerBoundStatement` in
+[`lean/TreeLowerBound/MainTheorem.lean`](lean/TreeLowerBound/MainTheorem.lean). It depends
 only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). The checker
 confirms this and also confirms the statement uses no project definitions outside `Spec.lean`.
 Its output, [`statement.pdf`](lean/checker/out/statement.pdf), shows the same
@@ -60,13 +64,15 @@ content as a readable PDF.
 
 ## Proof files
 
+All in [`lean/TreeLowerBound/`](lean/TreeLowerBound/).
+
 | File | Paper section | Contents |
 |---|---|---|
-| `Spec.lean` | §1–2, §5 | Definitions and the statement (no proofs) |
-| `Tree.lean` | §2 | Facts about C: cardinality, comparability, the open part D_s, Facts 4 and 5 |
-| `Packing.lean` | §3 | Sauer–Spencer with fixed vertices (Lemma 7), Fact 8, the packing lemma (Lemma 9) |
-| `Adversary.lean` | §4 | Adversary state, invariants, Lemma 10, one adversary step (rules R1–R3) |
-| `MainTheorem.lean` | §5 | The adversary game against a decision tree, Theorem 1 |
+| [`Spec.lean`](lean/TreeLowerBound/Spec.lean) | §1–2, §5 | Definitions and the statement (no proofs) |
+| [`Tree.lean`](lean/TreeLowerBound/Tree.lean) | §2 | Facts about C: cardinality, comparability, the open part D_s, Facts 4 and 5 |
+| [`Packing.lean`](lean/TreeLowerBound/Packing.lean) | §3 | Sauer–Spencer with fixed vertices (Lemma 7), Fact 8, the packing lemma (Lemma 9) |
+| [`Adversary.lean`](lean/TreeLowerBound/Adversary.lean) | §4 | Adversary state, invariants, Lemma 10, one adversary step (rules R1–R3) |
+| [`MainTheorem.lean`](lean/TreeLowerBound/MainTheorem.lean) | §5 | The adversary game against a decision tree, Theorem 1 |
 
 About 2,000 lines of Lean in total.
 
@@ -87,7 +93,7 @@ The formal proof follows the paper. Where it differs:
 ## Building
 
 Requires [elan](https://github.com/leanprover/elan). The Lean and Mathlib versions are pinned
-by `lean-toolchain` and `lake-manifest.json`.
+by [`lean/lean-toolchain`](lean/lean-toolchain) and [`lean/lake-manifest.json`](lean/lake-manifest.json).
 
 ```sh
 cd lean
@@ -96,6 +102,8 @@ lake build
 ```
 
 ## Checker
+
+Script: [`lean/checker/make_statement_pdf.py`](lean/checker/make_statement_pdf.py).
 
 ```sh
 cd lean
@@ -106,10 +114,10 @@ python3 checker/make_statement_pdf.py --skip-build # reuse an existing build
 The checker:
 
 1. runs `lake build` and fails if anything does not compile or uses `sorry`;
-2. loads the compiled proof (`checker/ExportStatement.lean`) and asks Lean for the axioms
+2. loads the compiled proof ([`lean/checker/ExportStatement.lean`](lean/checker/ExportStatement.lean)) and asks Lean for the axioms
    `lowerBound_proved` depends on, failing unless they are exactly the three standard ones;
 3. collects every project definition the *statement* depends on, following definitions but
-   not proofs, and fails unless they all live in `TreeLowerBound/Spec.lean`;
+   not proofs, and fails unless they all live in [`lean/TreeLowerBound/Spec.lean`](lean/TreeLowerBound/Spec.lean);
 4. typesets the statement, Lean's elaborated form of it, and those definitions, verbatim from
    the source, with LuaLaTeX.
 
