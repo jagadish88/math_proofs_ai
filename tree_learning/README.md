@@ -18,14 +18,14 @@ How many comparisons does a deterministic algorithm need to find every label's p
 
 In other words, deterministic algorithms need Ω(n^{3/2}) comparisons. The bound holds for every
 n of the form (32k)² with k ≥ 2, so it holds for infinitely many n. It is tight up to the
-constant, since O(n^{3/2}) comparisons always suffice. The informal proof is in
+constant, since O(n^{3/2}) comparisons always suffice. The proof is in
 [`manuscript.pdf`](manuscript.pdf).
 
 ## Where to look
 
 ```
 .
-├── manuscript.pdf                    the informal proof (paper)
+├── manuscript.pdf                    the manuscript
 └── lean/                             the Lean project
     ├── TreeLowerBound/Spec.lean      ← problem specification: all definitions + the statement
     ├── TreeLowerBound/MainTheorem.lean   theorem lowerBound_proved : LowerBoundStatement
