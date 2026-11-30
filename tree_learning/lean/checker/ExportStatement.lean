@@ -19,7 +19,7 @@ open Lean Meta Elab Command
 
 namespace StatementExport
 
-def rootName : Name := `TreeLowerBound.theorem1_lower_bound
+def rootName : Name := `TreeLowerBound.lowerBound_proved
 
 def projectPrefix : Name := `TreeLowerBound
 
@@ -87,8 +87,15 @@ def run : MetaM Json := do
   -- axioms
   let axioms ← collectAxioms rootName
   -- pretty-printed statement
+  -- the statement, with its top-level definition (`LowerBoundStatement`) unfolded
+  let unfolded ← match info.type.getAppFn with
+    | .const c us =>
+      match env.find? c with
+      | some (.defnInfo d) => pure (d.value.instantiateLevelParams d.levelParams us)
+      | _ => pure info.type
+    | _ => pure info.type
   let fmt ← withOptions (fun o => (o.setBool `pp.fullNames false).setBool `pp.unicode.fun true) do
-    ppExpr info.type
+    ppExpr unfolded
   -- dependencies of the statement (type only for the root theorem)
   let mut st : NameSet × Array Name := ({}, #[])
   for d in info.type.getUsedConstants do

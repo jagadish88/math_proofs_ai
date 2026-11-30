@@ -3,8 +3,8 @@ import TreeLowerBound.Adversary
 /-!
 # Section 5: Deterministic Comparison Algorithms and Theorem 1
 
-Formalizes:
-* Deterministic comparison decision trees on `Label`
+Proves the statement `LowerBoundStatement` from `TreeLowerBound/Spec.lean`:
+* the adversary game against a deterministic decision tree
 * Theorem 1: Every deterministic algorithm that uniquely identifies every hidden labelling
   of `C` makes strictly more than `n^{3/2} / 2^{12}` comparisons in the worst case.
 -/
@@ -12,37 +12,6 @@ Formalizes:
 namespace TreeLowerBound
 
 open Finset SimpleGraph Classical
-
-/-- A deterministic comparison algorithm (decision tree) over `Label` outputting a candidate
-labelling `Label → TreeVertex p`:
-* `done guess`: stops and outputs `guess`
-* `query x y next`: compares `x` and `y` (`x ≠ y`) and branches on the 3-way answer. -/
-inductive DetAlgorithm (p : Params) (Label : Type*) where
-  | done (guess : Label → TreeVertex p) : DetAlgorithm p Label
-  | query (x y : Label) (hxy : x ≠ y) (next : QueryAnswer → DetAlgorithm p Label) :
-      DetAlgorithm p Label
-
-namespace DetAlgorithm
-
-/-- Number of comparisons made by `alg` on hidden labelling `L`. -/
-def queryCount {p : Params} {Label : Type*}
-    (alg : DetAlgorithm p Label) (L : Label → TreeVertex p) : ℕ :=
-  match alg with
-  | .done _ => 0
-  | .query x y _ next => 1 + queryCount (next (evalQuery L x y)) L
-
-/-- Final output of `alg` on hidden labelling `L`. -/
-noncomputable def run {p : Params} {Label : Type*}
-    (alg : DetAlgorithm p Label) (L : Label → TreeVertex p) : Label → TreeVertex p :=
-  match alg with
-  | .done guess => guess
-  | .query x y _ next => run (next (evalQuery L x y)) L
-
-/-- `alg` correctly learns every hidden labelling of `C` (bijection `Label → TreeVertex p`). -/
-def LearnsAll {p : Params} {Label : Type*} (alg : DetAlgorithm p Label) : Prop :=
-  ∀ L : Label → TreeVertex p, Function.Bijective L → alg.run L = L
-
-end DetAlgorithm
 
 /-- Arithmetic bound from Section 5:
 If `K = m / 2 - 1` and `K * θ < 2 * Q`, then `m ^ 3 / 2 ^ 12 < Q`
@@ -184,5 +153,12 @@ theorem theorem1_lower_bound
       convert hdeg i)
     (fun L hL => h_learns L hL.1)
   exact ⟨L, hL.1, by omega⟩
+
+universe u
+
+/-- **The main result**: the statement `LowerBoundStatement` of `TreeLowerBound/Spec.lean`
+holds. -/
+theorem lowerBound_proved : LowerBoundStatement.{u} :=
+  fun p _ _ _ hLabel alg h_learns => theorem1_lower_bound p hLabel alg h_learns
 
 end TreeLowerBound

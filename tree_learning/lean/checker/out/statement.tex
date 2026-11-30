@@ -29,32 +29,26 @@
 \begin{document}
 
 {\LARGE\bfseries Theorem statement, extracted from the Lean proof}\par
-\vspace{0.3em}{\large \code{TreeLowerBound.theorem1\_lower\_bound}}\par\vspace{0.6em}
+\vspace{0.3em}{\large \code{TreeLowerBound.lowerBound\_proved}}\par\vspace{0.6em}
 \begin{tcolorbox}[colback=green!3,colframe=okgreen,boxrule=0.6pt,arc=2pt,title={\bfseries Check passed},coltitle=white,colbacktitle=okgreen]
 \begin{itemize}
 \item The project builds with \code{lake build}; no declaration uses \code{sorry}.
 \item The theorem depends only on the standard axioms: \code{propext}, \code{Classical.choice}, \code{Quot.sound}.
+\item Every project definition the statement uses is in \code{TreeLowerBound/Spec.lean}.
 \item Lean 4.36.0; Mathlib revision \code{fc4f59e577fe}.
-\item SHA-256 of the project sources: \code{9ef693fb13ef3d7d\ldots}; generated 2026-11-30 16:32.
+\item SHA-256 of the project sources: \code{9bfbca2e75541d06\ldots}; generated 2026-11-30 17:06.
 \end{itemize}
 \end{tcolorbox}
 \section*{The theorem}
-\textbf{Theorem 1}: For every \code{n = m\textasciicircum{}2} (\code{m ≥ 64}, \code{32 ∣ m}), every deterministic algorithm that learns an arbitrary hidden labelling of \code{C} makes strictly more than \code{m\textasciicircum{}3 / 2\textasciicircum{}12} (\code{= n\textasciicircum{}\{3/2\} / 2\textasciicircum{}\{12\}}) comparisons on some labelling.
+\textbf{The main result}: the statement \code{LowerBoundStatement} of \code{TreeLowerBound/Spec.lean} holds.
 
 \begin{leancode}
-theorem theorem1_lower_bound
-    (p : Params)
-    {Label : Type*} [Fintype Label] [DecidableEq Label]
-    (hLabel : Fintype.card Label = p.n)
-    (alg : DetAlgorithm p Label)
-    (h_learns : alg.LearnsAll) :
-    ∃ L : Label → TreeVertex p,
-      Function.Bijective L ∧ p.m ^ 3 / 2 ^ 12 < alg.queryCount L
+theorem lowerBound_proved : LowerBoundStatement.{u}
 \end{leancode}
 
-\textbf{As elaborated by Lean} (all implicit arguments shown, names resolved):
+\textbf{The statement as elaborated by Lean} (\code{LowerBoundStatement} unfolded; all names resolved):
 \begin{leancode}
-∀ (p : TreeLowerBound.Params) {Label : Type u_1} [inst : Fintype Label] [DecidableEq Label],
+∀ (p : TreeLowerBound.Params) (Label : Type u) [inst : Fintype Label] [DecidableEq Label],
   Fintype.card Label = p.n →
     ∀ (alg : TreeLowerBound.DetAlgorithm p Label),
       alg.LearnsAll → ∃ L, Function.Bijective L ∧ p.m ^ 3 / 2 ^ 12 < alg.queryCount L
@@ -63,7 +57,7 @@ theorem theorem1_lower_bound
 \section*{Definitions the statement depends on}
 These are all project definitions reachable from the statement (through types and definition bodies, not through proofs), in dependency order, verbatim from the source. Everything else the statement mentions comes from Lean core or Mathlib. Proofs inside definitions (for example \code{by omega}) only discharge side conditions and cannot change the meaning of the statement.
 
-\subsection*{\code{TreeLowerBound.Tree}}
+\subsection*{\code{TreeLowerBound.Spec}}
 \paragraph{\code{Params}}\mbox{}\par
 Structural parameters for the lower-bound construction: \code{m ≥ 64} divisible by \code{32}.
 
@@ -75,9 +69,10 @@ structure Params where
 \end{leancode}
 
 \paragraph{\code{Params.n}}\mbox{}\par
+The number of vertices of \code{C}: \code{n = m²}.
 
 \begin{leancode}
-def n (p : Params) : ℕ := p.m ^ 2
+def Params.n (p : Params) : ℕ := p.m ^ 2
 \end{leancode}
 
 \paragraph{\code{CentipedePos}}\mbox{}\par
@@ -128,7 +123,7 @@ instance {p : Params} : DecidableRel (@CentipedePos.IsProperAncestor p)
 \end{leancode}
 
 \paragraph{\code{TreeVertex.IsProperAncestor}}\mbox{}\par
-Proper ancestor relation in the rooted tree \code{C}.
+Proper ancestor relation in the rooted tree \code{C}: \code{r\_a} is above \code{r\_j} for \code{a < j} and above every vertex of \code{T\_j} for \code{a ≤ j}; inside a side, the centipede's own relation applies; side vertices are never above spine vertices.
 
 \begin{leancode}
 def TreeVertex.IsProperAncestor {p : Params} : TreeVertex p → TreeVertex p → Prop
@@ -148,7 +143,6 @@ instance {p : Params} : DecidableRel (@TreeVertex.IsProperAncestor p)
   | .side _ _, .spine _ => isFalse id
 \end{leancode}
 
-\subsection*{\code{TreeLowerBound.Adversary}}
 \paragraph{\code{QueryAnswer}}\mbox{}\par
 Query outcome returned on comparing two distinct labels \code{(x, y)}.
 
@@ -171,7 +165,6 @@ def evalQuery {p : Params} {Label : Type*} (L : Label → TreeVertex p) (x y : L
   else .incomparable
 \end{leancode}
 
-\subsection*{\code{TreeLowerBound.MainTheorem}}
 \paragraph{\code{DetAlgorithm}}\mbox{}\par
 A deterministic comparison algorithm (decision tree) over \code{Label} outputting a candidate labelling \code{Label → TreeVertex p}:
 
@@ -201,7 +194,7 @@ def queryCount {p : Params} {Label : Type*}
 Final output of \code{alg} on hidden labelling \code{L}.
 
 \begin{leancode}
-noncomputable def run {p : Params} {Label : Type*}
+def run {p : Params} {Label : Type*}
     (alg : DetAlgorithm p Label) (L : Label → TreeVertex p) : Label → TreeVertex p :=
   match alg with
   | .done guess => guess
@@ -214,6 +207,18 @@ noncomputable def run {p : Params} {Label : Type*}
 \begin{leancode}
 def LearnsAll {p : Params} {Label : Type*} (alg : DetAlgorithm p Label) : Prop :=
   ∀ L : Label → TreeVertex p, Function.Bijective L → alg.run L = L
+\end{leancode}
+
+\paragraph{\code{LowerBoundStatement}}\mbox{}\par
+\textbf{Theorem 1} (main result): for every \code{n = m²} (\code{m ≥ 64}, \code{32 ∣ m}), every deterministic algorithm that learns every hidden labelling of \code{C} makes strictly more than \code{m³ / 2\textasciicircum{}12 = n\textasciicircum{}\{3/2\} / 2\textasciicircum{}12} comparisons on some labelling.
+
+\begin{leancode}
+def LowerBoundStatement : Prop :=
+  ∀ (p : Params) (Label : Type u) [Fintype Label] [DecidableEq Label],
+    Fintype.card Label = p.n →
+    ∀ alg : DetAlgorithm p Label, alg.LearnsAll →
+      ∃ L : Label → TreeVertex p,
+        Function.Bijective L ∧ p.m ^ 3 / 2 ^ 12 < alg.queryCount L
 \end{leancode}
 
 \end{document}

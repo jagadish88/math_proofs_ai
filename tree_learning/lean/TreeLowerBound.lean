@@ -1,3 +1,4 @@
+import TreeLowerBound.Spec
 import TreeLowerBound.Tree
 import TreeLowerBound.Packing
 import TreeLowerBound.Adversary

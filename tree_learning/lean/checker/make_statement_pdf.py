@@ -35,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXPORTER = ROOT / "checker" / "ExportStatement.lean"
 STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+SPEC_MODULE = "TreeLowerBound.Spec"
 
 
 def fail(msg: str) -> None:
@@ -243,6 +244,8 @@ def render(data: dict, mathlib_rev: str, source_hash: str) -> str:
     t.append(r"\begin{itemize}")
     t.append(r"\item The project builds with \code{lake build}; no declaration uses \code{sorry}.")
     t.append(r"\item The theorem depends only on the standard axioms: " + axioms + ".")
+    t.append(r"\item Every project definition the statement uses is in \code{"
+             + tex_escape(SPEC_MODULE.replace(".", "/") + ".lean") + "}.")
     t.append(r"\item Lean " + tex_escape(data["leanVersion"]) + r"; Mathlib revision \code{"
              + tex_escape(mathlib_rev) + "}.")
     t.append(r"\item SHA-256 of the project sources: \code{" + source_hash[:16] + r"\ldots}; "
@@ -252,8 +255,9 @@ def render(data: dict, mathlib_rev: str, source_hash: str) -> str:
 
     t.append(r"\section*{The theorem}")
     t.append(doc_to_tex(root.get("doc")))
-    t.append(verbatim(strip_docstring(source_slice(root, cache)).split(":= by")[0].rstrip()))
-    t.append(r"\textbf{As elaborated by Lean} (all implicit arguments shown, names resolved):")
+    t.append(verbatim(strip_docstring(source_slice(root, cache)).split(":=")[0].rstrip()))
+    t.append(r"\textbf{The statement as elaborated by Lean} (\code{LowerBoundStatement} unfolded; "
+             r"all names resolved):")
     t.append(verbatim(data["statement"]))
 
     t.append(r"\section*{Definitions the statement depends on}")
@@ -311,6 +315,11 @@ def main() -> None:
     if not axioms <= STANDARD_AXIOMS:
         fail(f"non-standard axioms used: {sorted(axioms - STANDARD_AXIOMS)}")
     print("Axioms OK:", sorted(axioms), file=sys.stderr)
+    outside = sorted({d["name"] for d in data["dependencies"] if d["module"] != SPEC_MODULE})
+    if outside:
+        fail("the statement depends on project definitions outside "
+             f"{SPEC_MODULE}: {outside}")
+    print(f"All definitions used by the statement are in {SPEC_MODULE}", file=sys.stderr)
 
     tex = render(data, mathlib_revision(), sources_hash())
     out = Path(args.out).resolve()

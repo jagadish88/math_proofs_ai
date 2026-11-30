@@ -22,21 +22,6 @@ open Finset SimpleGraph Classical
 
 noncomputable section
 
-/-- Query outcome returned on comparing two distinct labels `(x, y)`. -/
-inductive QueryAnswer where
-  | firstAncestor   -- `x` is a proper ancestor of `y`
-  | secondAncestor  -- `y` is a proper ancestor of `x`
-  | incomparable    -- `x` and `y` are incomparable
-  deriving DecidableEq, Repr
-
-/-- Answer produced by an actual hidden labelling `L : Label → TreeVertex p`
-on a comparison query `(x, y)`. -/
-def evalQuery {p : Params} {Label : Type*} (L : Label → TreeVertex p) (x y : Label) :
-    QueryAnswer :=
-  if (L x).IsProperAncestor (L y) then .firstAncestor
-  else if (L y).IsProperAncestor (L x) then .secondAncestor
-  else .incomparable
-
 lemma evalQuery_of_not_comparable {p : Params} {Label : Type*} (L : Label → TreeVertex p)
     (x y : Label) (h : ¬ (L x).Comparable (L y)) : evalQuery L x y = .incomparable := by
   simp only [TreeVertex.Comparable, not_or] at h

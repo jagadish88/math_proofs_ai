@@ -1,3 +1,4 @@
+import TreeLowerBound.Spec
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Sum
 import Mathlib.Data.Fintype.Prod
@@ -10,9 +11,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # Section 2: The Tree `C` and Open Part `D_s`
 
-Formal definitions of the parameters `m`, `n`, `δ`, `θ`, the rooted binary tree `C`
-(spine `r_1, ..., r_m` and centipede sides `T_1, ..., T_m`), its ancestor and comparability
-relations, the open part `D_s`, and Facts 4 and 5.
+Facts about the tree `C` (defined in `TreeLowerBound/Spec.lean`): the derived parameters
+`δ`, `θ`, finiteness and cardinality, the comparability relation, the open part `D_s`,
+and Facts 4 and 5.
 
 Indices are 0-based: `spine j` is `r_{j+1}` and `side j u` is a vertex of `T_{j+1}`.
 The paper's `s` (`1 ≤ s ≤ m/2`) corresponds to our `s` with `s + 1` = paper's `s`, i.e.
@@ -23,15 +24,8 @@ namespace TreeLowerBound
 
 open Finset
 
-/-- Structural parameters for the lower-bound construction: `m ≥ 64` divisible by `32`. -/
-structure Params where
-  m : ℕ
-  hm_ge : 64 ≤ m
-  hm_div : 32 ∣ m
-
 namespace Params
 
-def n (p : Params) : ℕ := p.m ^ 2
 def δ (p : Params) : ℕ := p.m / 32
 def θ (p : Params) : ℕ := p.m ^ 2 / 512
 
@@ -65,15 +59,6 @@ lemma θ_eq (p : Params) : p.θ = 2 * p.δ ^ 2 := by
 
 end Params
 
-/-- A position inside a centipede `T_j` (which has `m - 1` vertices):
-* `internal i` (`i : Fin (m / 2 - 1)`): spine node `b_{i+1}` of the centipede
-* `leafSlot i` (`i : Fin (m / 2)`): leaf hanging from `b_{i+1}` (for `i < m/2 - 1`)
-  or the bottom spine vertex `b_{m/2}` (for `i = m/2 - 1`). -/
-inductive CentipedePos (p : Params) where
-  | internal : Fin (p.m / 2 - 1) → CentipedePos p
-  | leafSlot : Fin (p.m / 2) → CentipedePos p
-  deriving DecidableEq, Repr
-
 /-- `CentipedePos p ≃ Fin (m/2 - 1) ⊕ Fin (m/2)`. -/
 def CentipedePos.equivSum (p : Params) : CentipedePos p ≃ Fin (p.m / 2 - 1) ⊕ Fin (p.m / 2) where
   toFun
@@ -94,14 +79,6 @@ lemma CentipedePos.card (p : Params) : Fintype.card (CentipedePos p) = p.m - 1 :
   have := p.hm_ge
   have := p.two_mul_half_m
   omega
-
-/-- A vertex of the tree `C`:
-* `spine j`: `r_{j+1}` for `0 ≤ j < m`
-* `side j u`: vertex `u` in side `T_{j+1}` for `0 ≤ j < m`. -/
-inductive TreeVertex (p : Params) where
-  | spine : Fin p.m → TreeVertex p
-  | side : Fin p.m → CentipedePos p → TreeVertex p
-  deriving DecidableEq, Repr
 
 /-- `TreeVertex p ≃ Fin m ⊕ (Fin m × CentipedePos p)`. -/
 def TreeVertex.equivSum (p : Params) : TreeVertex p ≃ Fin p.m ⊕ (Fin p.m × CentipedePos p) where
@@ -125,35 +102,9 @@ lemma TreeVertex.card (p : Params) : Fintype.card (TreeVertex p) = p.n := by
   | zero => omega
   | succ k => simp; ring
 
-/-- Proper ancestor relation in a single centipede:
-`internal i` is a proper ancestor of `internal k` iff `i < k`,
-and of `leafSlot k` iff `i ≤ k`. Leaf slots are proper ancestors of nothing. -/
-def CentipedePos.IsProperAncestor {p : Params} : CentipedePos p → CentipedePos p → Prop
-  | .internal i, .internal k => i.val < k.val
-  | .internal i, .leafSlot k => i.val ≤ k.val
-  | .leafSlot _, _ => False
-
-instance {p : Params} : DecidableRel (@CentipedePos.IsProperAncestor p)
-  | .internal i, .internal k => inferInstanceAs (Decidable (i.val < k.val))
-  | .internal i, .leafSlot k => inferInstanceAs (Decidable (i.val ≤ k.val))
-  | .leafSlot _, _ => isFalse id
-
 lemma CentipedePos.not_isProperAncestor_self {p : Params} (u : CentipedePos p) :
     ¬ u.IsProperAncestor u := by
   cases u <;> simp [CentipedePos.IsProperAncestor]
-
-/-- Proper ancestor relation in the rooted tree `C`. -/
-def TreeVertex.IsProperAncestor {p : Params} : TreeVertex p → TreeVertex p → Prop
-  | .spine a, .spine j => a.val < j.val
-  | .spine a, .side j _ => a.val ≤ j.val
-  | .side j u, .side j' v => j = j' ∧ u.IsProperAncestor v
-  | .side _ _, .spine _ => False
-
-instance {p : Params} : DecidableRel (@TreeVertex.IsProperAncestor p)
-  | .spine a, .spine j => inferInstanceAs (Decidable (a.val < j.val))
-  | .spine a, .side j _ => inferInstanceAs (Decidable (a.val ≤ j.val))
-  | .side j u, .side j' v => inferInstanceAs (Decidable (j = j' ∧ u.IsProperAncestor v))
-  | .side _ _, .spine _ => isFalse id
 
 /-- Two vertices of `C` are comparable iff one is a proper ancestor of the other. -/
 def TreeVertex.Comparable {p : Params} (x y : TreeVertex p) : Prop :=
